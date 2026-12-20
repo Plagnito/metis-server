@@ -219,13 +219,13 @@
     },
     {
       "path": "src/native/modules/metisdocs.cjs",
-      "bytes": 59524,
-      "sha256": "5921c2372ed122a7f5da643372a0d25472cba3d9cebb12e16421ab05cb6ed168"
+      "bytes": 59527,
+      "sha256": "1a0084640b651dff4e684295d5de9dea7022efbb8ab41aeae7a2337863b4ea64"
     },
     {
       "path": "src/native/modules/metisexperts.cjs",
-      "bytes": 68835,
-      "sha256": "7b22f55f5f4cd13855d94958a64d36e22f2268ae90f6ae74fdb9154379cd64a2"
+      "bytes": 68838,
+      "sha256": "ccb8c787941a075cd1552905387762fa1f9825b4a84e47b0a3aef1bc1317cc4d"
     },
     {
       "path": "src/native/modules/metisusage.cjs",
@@ -249,8 +249,8 @@
     },
     {
       "path": "src/native/web/metis-securite-page.cjs",
-      "bytes": 62592,
-      "sha256": "c8d605b0568f29186e7818eaa054da08893bbea9ff13eb080af0afd4923722fc"
+      "bytes": 62595,
+      "sha256": "7ebfc3090c75dd747e30a0bc6946db39355af9fc2bd9faca6aa39d23faa839c3"
     },
     {
       "path": "src/native/web/metis-usage-dashboard.cjs",
