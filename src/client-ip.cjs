@@ -54,4 +54,20 @@ function clientIp(req, trusted) {
     if (!trusted.has(ips[i])) return ips[i];
   fail("INVALID_PROXY_HEADER", "Adresse du client absente.", 400);
 }
-module.exports = { canonicalIp, trustedProxyIps, clientIp };
+// One subscriber usually controls a whole IPv6 /64: counting full addresses would give
+// them 2^64 quotas. IPv4 written as IPv6 (mapped or NAT64) stays one client per address.
+function quotaKey(value) {
+  const ip = canonicalIp(value);
+  if (!ip || net.isIP(ip) === 4 || ip === "::1") return ip || value;
+  const [head, tail] = ip.split("::"),
+    left = head ? head.split(":") : [],
+    right = tail ? tail.split(":") : [];
+  const groups = tail === undefined
+    ? left
+    : [...left, ...Array(8 - left.length - right.length).fill("0"), ...right];
+  if (groups.slice(0, 6).join(":") === "64:ff9b:0:0:0:0")
+    return canonicalIp("::ffff:" + groups[6] + ":" + groups[7]);
+  return groups.slice(0, 4).join(":") + "::/64";
+}
+const isLoopback = (ip) => ip === "::1" || /^127\./.test(ip);
+module.exports = { canonicalIp, trustedProxyIps, clientIp, quotaKey, isLoopback };

@@ -10,13 +10,16 @@ credentials or undisclosed customer/repository findings in public issues.
 - Browser sessions use HttpOnly, SameSite cookies. Writes check the configured
   origin and a CSRF token. HTTPS enables Secure cookies.
 - Initial account creation requires a private single-use bootstrap code from the server.
+- Login attempts are limited per IPv4 address or IPv6 /64 network, and globally for
+  unknown browsers. Known browsers and the machine itself keep a separate path in.
 - Integration tokens are random, hashed in SQLite, scoped, expiring, revocable and
   bound to the instance's canonical MCP audience. OAuth uses exact registered
   redirects, authorization code, PKCE S256 and explicit consent.
 - The public origin is explicitly configured. Host/Origin checks do not trust
   arbitrary forwarded headers to establish identity or authority.
 - Provider/GitHub secrets use AES-256-GCM with field-bound associated data and a
-  separate instance key. Unix files are created with restrictive modes. On Windows,
+  separate instance key. The Unix data folder is 0700 and its files 0600,
+  database and WAL included; an existing folder left more open is tightened at startup. On Windows,
   protect the data folder with account-level filesystem permissions; Unix mode bits
   alone do not set Windows ACLs.
 - The machine administrator can read the instance key and decrypted data. This is

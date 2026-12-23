@@ -4,7 +4,7 @@ const http = require("node:http"),
   path = require("node:path");
 const { openStore, validateConfig } = require("./store.cjs");
 const { createAuth, createOAuth } = require("./auth.cjs");
-const { clientIp, trustedProxyIps } = require("./client-ip.cjs");
+const { clientIp, trustedProxyIps, quotaKey } = require("./client-ip.cjs");
 const { createSecurity } = require("./security.cjs");
 const { createGithub } = require("./github.cjs");
 const { createProviders } = require("./providers.cjs");
@@ -146,20 +146,26 @@ function createApp(options = {}) {
       fail("INVALID_JSON", "JSON invalide.");
     }
   }
-  function cookie(res, session) {
-    res.setHeader(
-      "Set-Cookie",
+  const deviceValue = (req) =>
+    /(?:^|;\s*)metis_device=([A-Za-z0-9_.-]+)/.exec(req.headers.cookie || "")?.[1];
+  function cookie(req, res, session) {
+    const secure = store.config().baseUrl ? "; Secure" : "";
+    res.setHeader("Set-Cookie", [
       "metis_session=" +
         session.value +
         "; HttpOnly; SameSite=Lax; Path=/; Max-Age=43200" +
-        (store.config().baseUrl ? "; Secure" : ""),
-    );
+        secure,
+      "metis_device=" +
+        auth.deviceCookie(deviceValue(req)) +
+        "; HttpOnly; SameSite=Strict; Path=/api/login; Max-Age=31536000" +
+        secure,
+    ]);
   }
   const idKey = (req) =>
     text(req.headers["idempotency-key"], "Clé de modification", 160);
   async function handler(req, res) {
     headers(res);
-    const ip = () => clientIp(req, trustedProxies);
+    const ip = () => quotaKey(clientIp(req, trustedProxies));
     try {
       if (!hostAllowed(req)) fail("HOST_DENIED", "Hôte non configuré.", 403);
       const u = new URL(req.url, origin()),
@@ -199,8 +205,8 @@ function createApp(options = {}) {
         const input = await body(req),
           s = p.endsWith("bootstrap")
             ? await auth.bootstrap(input, ip())
-            : await auth.login(input, ip());
-        cookie(res, s);
+            : await auth.login(input, ip(), deviceValue(req));
+        cookie(req, res, s);
         json(res, { ok: true, csrf: s.csrf });
         return;
       }
@@ -644,6 +650,7 @@ function createApp(options = {}) {
             store.db
               .prepare("DELETE FROM oauth_clients WHERE id=?")
               .run(input.id);
+            store.db.prepare("DELETE FROM oauth_client_use WHERE client=?").run(input.id);
             store.db.prepare("DELETE FROM tokens WHERE client=?").run(input.id);
             store.db
               .prepare("DELETE FROM oauth_codes WHERE client=?")

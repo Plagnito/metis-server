@@ -5,6 +5,14 @@ const crypto = require("node:crypto"),
   { promisify } = require("node:util");
 const scrypt = promisify(crypto.scrypt);
 const { fail, object, text, int, token, hash, equal } = require("./util.cjs");
+const { isLoopback } = require("./client-ip.cjs");
+const LOGIN_WINDOW = 15 * 60000,
+  LOGIN_PER_SOURCE = 8,
+  LOGIN_GLOBAL = 100;
+const DAY = 86400000,
+  MAX_CLIENTS = 500,
+  UNAPPROVED_CLIENT_TTL = DAY,
+  UNUSED_CLIENT_TTL = 180 * DAY;
 const SCOPES = ["metis:read", "metis:write", "security:read", "security:write"];
 function createAuth(store, audience = () => "local:" + store.dir) {
   const { db } = store,
@@ -60,17 +68,48 @@ function createAuth(store, audience = () => "local:" + store.dir) {
     fs.unlinkSync(path.join(store.dir, ".bootstrap_token"));
     return session();
   }
-  async function login(input, ip) {
-    limit("login:" + ip, 8, 15 * 60000);
+  // A browser that has already logged in keeps a signed cookie. It opens nothing by
+  // itself: it only gives that browser its own attempt quota, so that strangers who
+  // exhaust the shared ones cannot lock the administrator out.
+  const deviceProof = (id) =>
+    store.sign("device:" + id + ":" + db.prepare("SELECT password FROM admin").get()?.password);
+  function knownDevice(value) {
+    const [id, proof] = String(value || "").split(".");
+    return id && proof && equal(proof, deviceProof(id)) ? id : null;
+  }
+  function deviceCookie(value) {
+    const id = knownDevice(value) || token();
+    return id + "." + deviceProof(id);
+  }
+  let strangers = { n: 0, until: 0 };
+  function limitStrangers() {
+    if (strangers.until < Date.now())
+      strangers = { n: 0, until: Date.now() + LOGIN_WINDOW };
+    if (strangers.n >= LOGIN_GLOBAL)
+      fail(
+        "RATE_LIMITED",
+        "Trop de tentatives de connexion sur cette instance. Réessayez plus tard, depuis un navigateur déjà connecté auparavant ou depuis la machine elle-même.",
+        429,
+      );
+    strangers.n++;
+    return strangers;
+  }
+  async function login(input, ip, deviceValue) {
+    const device = knownDevice(deviceValue),
+      source = device ? "login-device:" + device : "login:" + ip;
+    limit(source, LOGIN_PER_SOURCE, LOGIN_WINDOW);
     object(input, ["username", "password"]);
     const username = text(input.username, "Identifiant", 80),
       password = text(input.password, "Mot de passe", 256);
+    // Counted before the costly hash, given back if the login succeeds.
+    const counted = !device && !isLoopback(ip) ? limitStrangers() : null;
     const row = db.prepare("SELECT * FROM admin").get(),
       salt = row?.password.split(":")[0] || "invalid-user-constant-salt";
     const actual = await passwordHash(password, salt);
     if (!row || !equal(row.username, username) || !equal(row.password, actual))
       fail("INVALID_LOGIN", "Identifiant ou mot de passe incorrect.", 401);
-    attempts.delete("login:" + ip);
+    attempts.delete(source);
+    if (counted) counted.n--;
     return session();
   }
   function session() {
@@ -155,6 +194,7 @@ function createAuth(store, audience = () => "local:" + store.dir) {
     limit,
     bootstrap,
     login,
+    deviceCookie,
     identify,
     requireAdmin,
     createToken,
@@ -179,6 +219,40 @@ function redirectURI(value) {
 }
 function createOAuth(store, auth, origin) {
   const { db } = store;
+  const markUsed = (client) =>
+    db.prepare(
+      "INSERT INTO oauth_client_use VALUES(?,?) ON CONFLICT(client) DO UPDATE SET used=excluded.used",
+    ).run(client, Date.now());
+  function remove(id) {
+    db.prepare("DELETE FROM oauth_clients WHERE id=?").run(id);
+    db.prepare("DELETE FROM oauth_codes WHERE client=?").run(id);
+    db.prepare("DELETE FROM oauth_client_use WHERE client=?").run(id);
+  }
+  // Registration is anonymous, so strangers can fill the table. Only a client the
+  // administrator has approved keeps its place; the oldest other one makes room.
+  function makeRoom() {
+    const now = Date.now();
+    const rows = db
+      .prepare(
+        "SELECT c.id,c.created,u.used FROM oauth_clients c LEFT JOIN oauth_client_use u ON u.client=c.id ORDER BY c.created,c.rowid",
+      )
+      .all();
+    const expired = (r) =>
+      r.used === null
+        ? r.created < now - UNAPPROVED_CLIENT_TTL
+        : r.used < now - UNUSED_CLIENT_TTL &&
+          !db.prepare("SELECT 1 FROM tokens WHERE client=? AND expires>?").get(r.id, now);
+    const kept = rows.filter((r) => !expired(r) || remove(r.id));
+    if (kept.length < MAX_CLIENTS) return;
+    const oldest = kept.find((r) => r.used === null);
+    if (!oldest)
+      fail(
+        "REGISTRATION_FULL",
+        "Supprimez des clients OAuth inutilisés depuis l’administration.",
+        429,
+      );
+    remove(oldest.id);
+  }
   function register(input, ip) {
     auth.limit("register:" + ip, 5, 3600000);
     object(input, [
@@ -213,13 +287,6 @@ function createOAuth(store, auth, origin) {
       JSON.stringify(input.response_types) !== '["code"]'
     )
       fail("INVALID_ARGUMENT", "Seul response_type=code est disponible.");
-    const count = db.prepare("SELECT COUNT(*) n FROM oauth_clients").get().n;
-    if (count >= 500)
-      fail(
-        "REGISTRATION_FULL",
-        "Supprimez des clients OAuth inutilisés depuis l’administration.",
-        429,
-      );
     const id = crypto.randomUUID(),
       data = {
         client_id: id,
@@ -233,11 +300,14 @@ function createOAuth(store, auth, origin) {
         response_types: ["code"],
         token_endpoint_auth_method: "none",
       };
-    db.prepare("INSERT INTO oauth_clients VALUES(?,?,?)").run(
-      id,
-      JSON.stringify(data),
-      Date.now(),
-    );
+    store.transaction(() => {
+      makeRoom();
+      db.prepare("INSERT INTO oauth_clients VALUES(?,?,?)").run(
+        id,
+        JSON.stringify(data),
+        Date.now(),
+      );
+    });
     return data;
   }
   function request(params) {
@@ -292,6 +362,7 @@ function createOAuth(store, auth, origin) {
       r.resource,
       Date.now() + 120000,
     );
+    markUsed(r.client.client_id);
     store.log(actor.id, "oauth.consent", r.client.client_id);
     const u = new URL(r.redirect);
     u.searchParams.set("code", code);
@@ -340,6 +411,7 @@ function createOAuth(store, auth, origin) {
         Date.now() + 3600000,
         issued.id,
       );
+      markUsed(row.client);
       return {
         access_token: issued.token,
         token_type: "Bearer",

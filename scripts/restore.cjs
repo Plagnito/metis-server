@@ -3,6 +3,7 @@ const fs = require("node:fs"),
   path = require("node:path");
 const { DatabaseSync } = require("node:sqlite");
 const { digest } = require("./backup.cjs");
+const { makePrivate } = require("../src/private-files.cjs");
 async function restore(source, target) {
   source = path.resolve(source);
   target = path.resolve(target);
@@ -53,7 +54,7 @@ async function restore(source, target) {
       path.join(target, name),
       fs.constants.COPYFILE_EXCL,
     );
-  fs.chmodSync(path.join(target, "instance.key"), 0o600);
+  makePrivate(target);
   const db = new DatabaseSync(path.join(target, "metis.db"));
   try {
     if (db.prepare("PRAGMA quick_check").get().quick_check !== "ok")
