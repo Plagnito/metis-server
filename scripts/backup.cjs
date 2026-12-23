@@ -3,6 +3,7 @@ const fs = require("node:fs"),
   path = require("node:path"),
   crypto = require("node:crypto");
 const { DatabaseSync } = require("node:sqlite");
+const { makePrivate } = require("../src/private-files.cjs");
 async function digest(file) {
   const h = crypto.createHash("sha256");
   for await (const b of fs.createReadStream(file)) h.update(b);
@@ -38,7 +39,7 @@ async function backup(source, target) {
     path.join(target, "instance.key"),
     fs.constants.COPYFILE_EXCL,
   );
-  fs.chmodSync(path.join(target, "instance.key"), 0o600);
+  makePrivate(target);
   const files = [];
   for (const name of ["metis.db", "instance.key"])
     files.push({

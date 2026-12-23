@@ -134,8 +134,8 @@
     },
     {
       "path": "scripts/backup.cjs",
-      "bytes": 2349,
-      "sha256": "92662ab388287931004b5a097145c5af79f31dff1cf46983d4017a1517f66aaa"
+      "bytes": 2375,
+      "sha256": "4aef1a2076098952b32ac7d0c85fd38404a9a5583cc03410ae8a32edc8bce7d7"
     },
     {
       "path": "scripts/check-release.cjs",
@@ -144,8 +144,8 @@
     },
     {
       "path": "scripts/restore.cjs",
-      "bytes": 3254,
-      "sha256": "15f7ed626c274ea5b4e600dcc6f4257177d39aaa537b8fd27d540946dd8c3837"
+      "bytes": 3280,
+      "sha256": "c3007fc155cc315c24d123e5e0421528f0455980b76f9d72e72cd8659b5f1485"
     },
     {
       "path": "scripts/smoke-container.cjs",
@@ -154,8 +154,8 @@
     },
     {
       "path": "SECURITY.md",
-      "bytes": 2840,
-      "sha256": "840cea0c82993faf3ee8eaeae8fbc6d6484cd5ae6d49c871e3c0a9cf37d840d4"
+      "bytes": 2930,
+      "sha256": "31f4d2634fe9a63d797d91352c96b9da67968e1897ecf2aa3d2e68b4037bc8aa"
     },
     {
       "path": "src/agent-config.cjs",
@@ -273,6 +273,11 @@
       "sha256": "2e10cccc6f0b684172e7eb10d016a9468dc55cad67a7b55550e0b29ac5ec092f"
     },
     {
+      "path": "src/private-files.cjs",
+      "bytes": 1108,
+      "sha256": "b1f1584e2b7271d90c97c6f006f92fafff16635f11ecb1c29a2a09c1cf4d9add"
+    },
+    {
       "path": "src/providers.cjs",
       "bytes": 9658,
       "sha256": "b5f399959b40cf983ea02b6bd9153f43f46c4e1d44dc570d12347478a1a84314"
@@ -299,8 +304,8 @@
     },
     {
       "path": "src/store.cjs",
-      "bytes": 17491,
-      "sha256": "45a6b4ee7bc1890687c76b43549663be19c521dfb5c2527eb062be9c1b7b540a"
+      "bytes": 17712,
+      "sha256": "ee70ddb5d8808da752d4be8f95a53c09d92f3a81d8a847c6028314297c99d962"
     },
     {
       "path": "src/tools.cjs",
@@ -346,6 +351,11 @@
       "path": "test/native-interface.test.cjs",
       "bytes": 1229,
       "sha256": "ae1f78926574d2c9b8ea245047c0289fd47b2b8260fe71e67e3f9275c3d77dfd"
+    },
+    {
+      "path": "test/permissions.test.cjs",
+      "bytes": 3897,
+      "sha256": "9f496526365032f46dda4b7d5e0831848c6549ad0e9fd5e85d9305ff3e942353"
     },
     {
       "path": "test/providers.test.cjs",

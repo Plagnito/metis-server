@@ -4,6 +4,7 @@ const path = require("node:path");
 const crypto = require("node:crypto");
 const { DatabaseSync } = require("node:sqlite");
 const { fail, object, text, int, repo, token, hash } = require("./util.cjs");
+const { makePrivate } = require("./private-files.cjs");
 const { DEFAULT_CATEGORIES, DEFAULT_SECURITY_CATEGORIES, validateCategories, validateSecurityCategories, categories, resolveCategory } = require("./categories.cjs");
 const DEFAULTS = {
   categories: DEFAULT_CATEGORIES,
@@ -121,6 +122,7 @@ function validateConfig(input) {
 function openStore(directory) {
   const dir = path.resolve(directory);
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  makePrivate(dir);
   const keyPath = path.join(dir, "instance.key");
   let key;
   try {
@@ -140,6 +142,8 @@ function openStore(directory) {
       "INVALID_KEY",
       "Clé d’instance invalide. Restaurer la clé correspondant à la base.",
     );
+  // Born private: SQLite then gives the WAL the same mode as the database.
+  fs.closeSync(fs.openSync(path.join(dir, "metis.db"), "a", 0o600));
   const db = new DatabaseSync(path.join(dir, "metis.db"));
   db.exec(`PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;
     CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY,value TEXT NOT NULL);
