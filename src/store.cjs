@@ -148,6 +148,7 @@ function openStore(directory) {
     CREATE TABLE IF NOT EXISTS sessions(hash TEXT PRIMARY KEY,csrf TEXT NOT NULL,expires INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS tokens(id TEXT PRIMARY KEY,hash TEXT UNIQUE NOT NULL,label TEXT NOT NULL,scopes TEXT NOT NULL,expires INTEGER NOT NULL,client TEXT,audience TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS oauth_clients(id TEXT PRIMARY KEY,data TEXT NOT NULL,created INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS oauth_client_use(client TEXT PRIMARY KEY,used INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS oauth_codes(hash TEXT PRIMARY KEY,client TEXT NOT NULL,redirect TEXT NOT NULL,challenge TEXT NOT NULL,scopes TEXT NOT NULL,resource TEXT NOT NULL,expires INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS documents(slug TEXT PRIMARY KEY,title TEXT NOT NULL,body TEXT NOT NULL,status TEXT NOT NULL,version INTEGER NOT NULL,updated TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS document_versions(slug TEXT NOT NULL,version INTEGER NOT NULL,title TEXT NOT NULL,body TEXT NOT NULL,status TEXT NOT NULL,at TEXT NOT NULL,actor TEXT NOT NULL,PRIMARY KEY(slug,version));
@@ -160,6 +161,8 @@ function openStore(directory) {
     CREATE TABLE IF NOT EXISTS mutations(key TEXT PRIMARY KEY,digest TEXT NOT NULL,result TEXT NOT NULL,created INTEGER NOT NULL);
     CREATE INDEX IF NOT EXISTS jobs_state ON jobs(state,created);
     PRAGMA user_version=1;`);
+  // Clients authorized by a version that did not record their use: a token proves it.
+  db.prepare("INSERT OR IGNORE INTO oauth_client_use SELECT DISTINCT client,? FROM tokens WHERE client IS NOT NULL").run(Date.now());
   const docColumns = new Set(db.prepare("PRAGMA table_info(documents)").all().map(c=>c.name));
   for (const [name,definition] of [["category_id","TEXT NOT NULL DEFAULT 'research'"],["summary","TEXT NOT NULL DEFAULT ''"],["tags","TEXT NOT NULL DEFAULT '[]'"],["author","TEXT NOT NULL DEFAULT 'Administrateur'"],["created","TEXT NOT NULL DEFAULT ''"]]) {
     if(!docColumns.has(name)) db.exec("ALTER TABLE documents ADD COLUMN "+name+" "+definition);
@@ -224,6 +227,9 @@ function openStore(directory) {
       decipher.final(),
     ]).toString("utf8");
   }
+  // Proof that this instance issued a value, without storing it.
+  const sign = (value) =>
+    crypto.createHmac("sha256", key).update(value).digest("base64url");
   const log = (actor, action, target = "") =>
     db
       .prepare("INSERT INTO audit_log(at,actor,action,target) VALUES(?,?,?,?)")
@@ -361,6 +367,7 @@ function openStore(directory) {
     get,
     set,
     secret,
+    sign,
     log,
     transaction,
     mutation,

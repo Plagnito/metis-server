@@ -94,6 +94,17 @@ The trusted proxy setting is opt-in; without it, shared proxy IP quotas remain.
 Configure the immediate proxy to preserve the intended Host header. Do not
 expose the local HTTP port directly.
 
+Anonymous quotas count one client per IPv4 address and per IPv6 /64 network. Login
+also has a limit of 100 failed attempts per 15 minutes for all unknown browsers
+together. Strangers who exhaust it cannot lock the administrator out: a browser
+that has already logged in has its own quota (signed `metis_device` cookie, which
+opens nothing by itself), and a login from the machine itself, over loopback, is
+not counted. Only a first login from a new remote browser has to wait.
+
+Any MCP client can register itself. A registration never approved is removed after
+one day, an approved client after 180 days without use. If 500 clients are
+registered, the oldest one never approved makes room for the next.
+
 Changing the public origin invalidates Bearer tokens bound to the old MCP audience;
 reconnect the affected clients.
 

@@ -10,6 +10,8 @@ credentials or undisclosed customer/repository findings in public issues.
 - Browser sessions use HttpOnly, SameSite cookies. Writes check the configured
   origin and a CSRF token. HTTPS enables Secure cookies.
 - Initial account creation requires a private single-use bootstrap code from the server.
+- Login attempts are limited per IPv4 address or IPv6 /64 network, and globally for
+  unknown browsers. Known browsers and the machine itself keep a separate path in.
 - Integration tokens are random, hashed in SQLite, scoped, expiring, revocable and
   bound to the instance's canonical MCP audience. OAuth uses exact registered
   redirects, authorization code, PKCE S256 and explicit consent.

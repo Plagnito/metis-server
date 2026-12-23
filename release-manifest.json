@@ -39,8 +39,8 @@
     },
     {
       "path": "docs/configuration.md",
-      "bytes": 6385,
-      "sha256": "4cab9842f06a186edf96209784704a68ca2bba6de7442e228b735d336eb1894f"
+      "bytes": 7089,
+      "sha256": "c9f8131729ac0301b6a23a3e00c63f7fd697e86044bdafa4b2ce07fc733b6040"
     },
     {
       "path": "docs/images/dashboard.png",
@@ -154,8 +154,8 @@
     },
     {
       "path": "SECURITY.md",
-      "bytes": 2673,
-      "sha256": "79392d13d4b112163f9283d14ffedd6f6717fc8b3d0bde344218edf14eb19a41"
+      "bytes": 2840,
+      "sha256": "840cea0c82993faf3ee8eaeae8fbc6d6484cd5ae6d49c871e3c0a9cf37d840d4"
     },
     {
       "path": "src/agent-config.cjs",
@@ -164,8 +164,8 @@
     },
     {
       "path": "src/app.cjs",
-      "bytes": 28148,
-      "sha256": "7f17db8bbc7919114bcee0b95d100e11c8c4de7e24d5e3af70f3ac8139850fef"
+      "bytes": 28584,
+      "sha256": "730396f71b75eb9b7dd4c8a24f019f4da1d1a47e52de960d411aa88f1f2cb826"
     },
     {
       "path": "src/appearance.cjs",
@@ -174,8 +174,8 @@
     },
     {
       "path": "src/auth.cjs",
-      "bytes": 11634,
-      "sha256": "190814a2412ecb0938a25373f179f6b27ae146253b4edd2c4ee7fe0c8c0eb6c1"
+      "bytes": 14602,
+      "sha256": "4d6d850a249f47eca1a36db2b8bb0bf17e676decb2c5207da2e9e744dbe7908b"
     },
     {
       "path": "src/categories.cjs",
@@ -184,8 +184,8 @@
     },
     {
       "path": "src/client-ip.cjs",
-      "bytes": 2276,
-      "sha256": "d1077e5b15498518a2358270775391a4bb7ed0e685cfc6a7055badbe0189e9d4"
+      "bytes": 3087,
+      "sha256": "7a8e92cc36cbd9f8b678aea7607738495d68e07d0f0f30823229a813b34c0205"
     },
     {
       "path": "src/github.cjs",
@@ -299,8 +299,8 @@
     },
     {
       "path": "src/store.cjs",
-      "bytes": 17000,
-      "sha256": "6837ce94ddfef413a9b2fa0488711ef38839ad3f9cd2ab85a6cc4f35c8a2d1c3"
+      "bytes": 17491,
+      "sha256": "45a6b4ee7bc1890687c76b43549663be19c521dfb5c2527eb062be9c1b7b540a"
     },
     {
       "path": "src/tools.cjs",
@@ -356,6 +356,11 @@
       "path": "test/proxy-rate-limit.test.cjs",
       "bytes": 5525,
       "sha256": "7bd32a5859e82adc52f86a300f1c1023ac7961531eacca27a9b21c256614a192"
+    },
+    {
+      "path": "test/rate-limit.test.cjs",
+      "bytes": 8943,
+      "sha256": "69a4cb52545cb93ecbb96aa948472ba42ec7d0eba2d75bf0c56d8b5d9c576884"
     },
     {
       "path": "test/scheduler.test.cjs",
